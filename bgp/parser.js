@@ -77,7 +77,6 @@ var Parser = {
 		const time = +data.time;
 		const oldNeighbours = Data.neighbours || {};
 		const reFBId = /\/(\d+)\/picture/;
-		let countMismatch = 0;
 		function add(pal, id) {
 			id = id && id.substring(1);
 			if (!id || id === '0' || id === pal.fb_id || id === pal.fb_id2) return;
@@ -90,7 +89,6 @@ var Parser = {
 			const pal = {};
 			pal.id = id;
 			pal.index = index;
-			pal.spawned = 0;
 			pal.region = +o.region;
 			pal.level = +o.level;
 			pal.name = String(o.name);
@@ -103,8 +101,8 @@ var Parser = {
 			pal.pic_square = o.pic_square;
 			// Retrieve extra info for neighbor
 			const old = oldNeighbours[id];
-			pal.extra = (old && old.extra) || {};
-			if (old && old.name && !pal.name) {
+			pal.extra = old?.extra || {};
+			if (old?.name && !pal.name) {
 				pal.name = old.name;
 				pal.surname = old.surname;
 			}
@@ -114,9 +112,9 @@ var Parser = {
 			}
 			pal.extra.timeCreated = +pal.extra.timeCreated || time;
 			pal.extra.lastGift = Math.max(+pal.extra.lastGift || 0, +o.rec_gift || 0);
+			if (!old || JSON.stringify(pal) != JSON.stringify(old)) pal._modified = true;
 			neighbours[id] = pal;
 		});
-		if (countMismatch) console.log('Total number mismatched id is', countMismatch);
 		data.neighbours = neighbours;
 
 		// File changes

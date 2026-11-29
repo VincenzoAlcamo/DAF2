@@ -43,6 +43,8 @@ const kinds = {
 	news_popups: { folder: 'news/' },
 	npcs: { event: 'event_id' },
 	// panteons: { folder: 'panteon/' },
+	player_profile_avatars: { folder: 'player_profile/'},
+	player_profile_frames: { folder: 'player_profile/'},
 	photo_albums_photos: {},
 	pet_features: {},
 	quests: { event: 'event_id', name: 'heading_text' },
@@ -56,7 +58,7 @@ const kinds = {
 
 if (!bgp.Data.isAdmin) {
 	// Remove all, except these
-	const keep = ['diggy_skins', 'g_teams', 'photo_albums_photos', 'regions', 'team_member_avatars'];
+	const keep = ['diggy_skins', 'g_teams', 'photo_albums_photos', 'regions', 'team_member_avatars', 'player_profile_avatars', 'player_profile_frames'];
 	Object.keys(kinds).filter(key => !keep.includes(key)).forEach(key => delete kinds[key]);
 }
 

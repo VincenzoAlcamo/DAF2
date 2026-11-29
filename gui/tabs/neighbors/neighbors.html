@@ -2,13 +2,10 @@
 	<label>
 		<span data-i18n-text="gui_show"></span>
 		<select name="show">
-			<option value="" data-i18n-text="gui_all"></option>
-			<option value="inlist" data-i18n-text="neighbors_inlist"></option>
-			<option value="notinlist" data-i18n-text="neighbors_notinlist"></option>
-			<option value="withblocks" data-i18n-text="neighbors_withblocks"></option>
-			<option value="unknownblocks" data-i18n-text="neighbors_unknownblocks"></option>
+			<option value="">Old neighbours</option>
 			<option value="nogift" data-i18n-text="neighbors_nogift"></option>
 			<option value="team" data-i18n-text="GUI3223:proper"></option>
+			<option value="friends">Friends</option>
 		</select>
 	</label>
 	<label class="days"><select name="days"></select></label>
@@ -65,15 +62,7 @@
 				></th>
 				<th rowspan="2" class="sortable" data-sort-name="levelup" data-i18n-text="neighbors_lastlevelup"></th>
 				<th rowspan="2" class="sortable" data-sort-name="recorded" data-i18n-text="gui_firstrecorded"></th>
-				<th rowspan="2" class="sortable" data-sort-name="list">
-					<img data-i18n-title="neighbors_listed" src="/img/gui/list.png" />
-				</th>
-				<th rowspan="2" class="sortable" data-sort-name="blocks">
-					<img data-i18n-title="neighbors_blocks" src="/img/gui/bomb.png" />
-				</th>
-				<th rowspan="2" class="sortable" data-sort-name="visit">
-					<img data-i18n-title="neighbors_yourlastvisit" src="/img/gui/time.png" />
-				</th>
+				<th rowspan="2" class="sortable team-active" data-sort-name="active">Last Active</th>
 				<th
 					rowspan="2"
 					class="sortable help"

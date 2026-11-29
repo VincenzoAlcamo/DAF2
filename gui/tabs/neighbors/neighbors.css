@@ -1,7 +1,27 @@
-.tab_neighbors img.avatar {
-	width: 50px;
-	height: 50px;
+.tab_neighbors img.avatar,
+.tab_neighbors .avatar-frame,
+.pal-tooltip img.avatar,
+.pal-tooltip div {
+	width: var(--size, 50px);
+	height: var(--size, 50px);
 	object-fit: scale-down;
+	position: relative;
+	display: inline-block;
+}
+
+.tab_neighbors img.frame,
+.pal-tooltip img.frame {
+    --m: -14%;
+    width: calc(100% - 2 * var(--m));
+    height: calc(100% - 2 * var(--m));
+    object-fit: scale-down;
+    position: absolute;
+    left: var(--m);
+    top: var(--m);
+}
+
+.pal-tooltip {
+	padding: 20px 24px;
 }
 
 .neighbors tr td {
@@ -99,22 +119,19 @@
 	font-size: 11px;
 }
 
-.tab_neighbors .neighbors div.extra span + span {
-	margin-left: 4px;
-}
-
-.neighbors span.id {
+.neighbors div.id {
 	display: none;
+}
+.tab_neighbors.show-id div.id {
+	display: block;
+}
+.neighbors div.id span {
 	font-weight: bold;
 	background-color: #448;
 	color: #fff;
 	padding: 0 2px;
 	border-radius: 4px;
 	font-size: 12px;
-}
-
-.tab_neighbors.show-id span.id {
-	display: inline-block;
 }
 
 .neighbors .friend {
@@ -258,9 +275,10 @@
 
 .tab_neighbors.show-team .toolbar .gift-stats,
 .tab_neighbors:not(.show-team) .toolbar .team-stats,
-.tab_neighbors:not(.show-team) .neighbors .team-img,
+.tab_neighbors:not(.show-team-friends) .neighbors .team-img,
 .tab_neighbors:not(.show-team) .neighbors .team-score,
-.tab_neighbors:not(.show-team) .neighbors .team-name,
+.tab_neighbors:not(.show-friends) .neighbors .team-active,
+.tab_neighbors:not(.show-team-friends) .neighbors .team-name,
 .tab_neighbors:not(.show-team) .neighbors .team-badge {
 	display: none;
 }
@@ -284,6 +302,7 @@
 	color: white;
 	font-size: 11px;
 	padding: 0 2px;
+	margin-left: 4px;
 }
 
 .tab_neighbors .team-info {

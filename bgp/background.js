@@ -549,7 +549,16 @@ var Data = {
 		});
 		tx.objectStore('Neighbours').getAll().then(values => {
 			for (const pal of values) {
-				Data.convertNeighbourExtra(pal.extra);
+				const extra = pal.extra = pal.extra || {};
+				// Convert gifts to new compact format
+				if (extra.gifts) {
+					extra.g = extra.gifts.map(g => [g.id, g.gid, g.time]);
+					delete extra.gifts;
+					pal._modified = true;
+				}
+				['blocks', 'lastVisit', 'wmtime', 'gc'].forEach((key) => {
+					if (key in extra) { delete extra[key]; pal._modified = 1; }
+				});
 				Data.neighbours[pal.id] = pal;
 			}
 		});
@@ -706,7 +715,7 @@ var Data = {
 		if (!file.data) return;
 		let tx;
 		if (file.id == 'generator') {
-			tx = Data.db.transaction(['Files', 'Neighbours'], 'readwrite');
+			tx = Data.db.transaction(['Files'], 'readwrite');
 			const neighbours = file.data.neighbours || {};
 			delete file.data.neighbours;
 			// Remove the player itself from the neighbors, but store their fb_id
@@ -716,9 +725,10 @@ var Data = {
 			Data.neighbours = neighbours;
 			Data.setGenerator(file.data);
 			Data.loc_prog = {};
-			const store = tx.objectStore('Neighbours');
-			// We don't need to wait for the operation to be completed
-			store.clear().then(() => store.bulkPut(Object.values(neighbours)));
+			const list = Object.values(neighbours);
+			const modified = list.filter(pal => pal._modified);
+			console.log('Neighbours %d, modified %s', list.length, modified.length);
+			Data.saveNeighbour(modified);
 			tx.objectStore('Files').put(file).then(() => {
 				Data.checkLocalization('', file.data.game_language);
 				Tab.detectAll().then(() => {
@@ -1046,8 +1056,10 @@ var Data = {
 	saveNeighbourList: {},
 	saveNeighbourDelayed() {
 		const tx = Data.db.transaction('Neighbours', 'readwrite');
-		tx.objectStore('Neighbours').bulkPut(Object.values(Data.saveNeighbourList));
+		const list = Object.values(Data.saveNeighbourList);
 		Data.saveNeighbourList = {};
+		list.forEach(pal => delete pal._modified);
+		tx.objectStore('Neighbours').bulkPut(list);
 	},
 	saveNeighbour(neighbour) {
 		if (!neighbour) return;
@@ -1055,14 +1067,6 @@ var Data = {
 		if (!neighbours.length) return;
 		Data.setTimer(Data.saveNeighbourDelayed, 500);
 		neighbours.forEach(neighbour => Data.saveNeighbourList[neighbour.id] = neighbour);
-	},
-	convertNeighbourExtra(extra) {
-		if (!extra) return;
-		// Convert gifts to new compact format
-		if (extra.gifts) {
-			extra.g = extra.gifts.map(g => [g.id, g.gid, g.time]);
-			delete extra.gifts;
-		}
 	},
 	removegcInfo() {
 		const tx = Data.db.transaction('Files', 'readwrite');
@@ -1180,6 +1184,9 @@ var Data = {
 		'artifact': () => Data.files.artifacts,
 		'diggy_skin': () => Data.files.diggy_skins,
 		'g_team': () => Data.files.g_teams,
+		'team_member_avatars': () => Data.files.team_member_avatars,
+		'player_profile_avatars': () => Data.files.player_profile_avatars,
+		'player_profile_frames': () => Data.files.player_profile_frames,
 		'photo': () => Data.files.photo_albums_photos,
 	},
 	getObjectCollection(type) {
@@ -1206,6 +1213,8 @@ var Data = {
 		decoration: 'decorations',
 		diggy_skin: 'gui/diggy_skin',
 		pet: 'gui/pets/previews',
+		player_profile_avatars: 'player_profile',
+		player_profile_frames: 'player_profile',
 	},
 	getObjectImage(type, id, small) {
 		const item = Data.getObject(type, id);
@@ -1619,17 +1628,6 @@ var Synchronize = {
 			Data.storeLocProg();
 		}
 	},
-	setCustomList(action, task, taskResponse) {
-		const neighbourId = task.neighbour_id;
-		if (taskResponse.result == 'OK') {
-			const c_list = action === 'cl_add' ? 1 : 0;
-			const neighbour = Data.getNeighbour(neighbourId);
-			if (!neighbour || neighbour.c_list === c_list) return;
-			neighbour.c_list = c_list;
-			Data.saveNeighbour(neighbour);
-			Synchronize.signal(action, neighbourId);
-		}
-	},
 	production(type, action, task) {
 		let slotName, prodName, finishName = 'finish', arr;
 		if (type == 'caravan') {
@@ -1884,30 +1882,6 @@ async function init() {
 		},
 		getAdsInfo() {
 			return Data.getAdsInfo();
-		},
-		getGCList(request) {
-			const neighbours = Object.values(Data.neighbours);
-			const realNeighbours = neighbours.length - 1;
-			const list = request.simulate ? neighbours.slice(0, request.simulate) : neighbours.filter(n => n.spawned);
-			const regionNames = {};
-			if (Data.localization.data) Object.keys(Data.colRegions).forEach(key => regionNames[key] = Data.getObjectName('region', key));
-			return {
-				regions: regionNames,
-				max: Math.min(realNeighbours, Math.floor(Math.sqrt(realNeighbours)) + 3) + 1,
-				list: list.sort((a, b) => a.index - b.index)
-					.map(function (n) {
-						const result = {
-							id: n.id,
-							name: n.name || 'Player ' + n.id,
-							surname: n.surname,
-							level: n.level,
-							region: n.region,
-							fb_id: n.fb_id
-						};
-						if (n.pic_square) result.pic = n.pic_square;
-						return result;
-					})
-			};
 		},
 		reloadGame(request, _sender) {
 			Tab.showGame(request.value);

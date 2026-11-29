@@ -9,7 +9,7 @@ export default {
 			if (state.show == 'team') refresh();
 		}
 	},
-	requires: ['gifts', 'materials', 'decorations', 'usables', 'g_teams', 'xp'],
+	requires: ['gifts', 'materials', 'decorations', 'usables', 'g_teams', 'team_member_avatars', 'player_profile_avatars', 'player_profile_frames', 'xp'],
 	events: {
 		show: refresh,
 		search: refresh,
@@ -25,6 +25,9 @@ let trGifts, giftValues, lastGiftDays, giftCache, weekdayNames, uniqueGifts, pal
 let filterGifts = '', filterExp = 0;
 const filterExpressions = ','.repeat(4).split(',');
 let teamMembers = {};
+let friends = {};
+
+const forceArray = (value) => Array.isArray(value) ? value : [];
 
 function init() {
 	tab = this;
@@ -148,26 +151,18 @@ function formula() {
 <span title="The current date (time is 00:00)${dateInfo}">today</span>
 <span title="The number of seconds in a day (86400)\nThis can be helpful for date comparisons: lastgift > today - 7 * day">day</span>
 <br>
-<span title="The number of blocks to clear in the underground camp${unknown}">blocks</span>
 <span title="The gift efficiency (0-100)${unknown}">efficiency</span>
 <span title="The value selected for consider gifting days">giftdays</span>
 <span title="The number of gifts received${unknown}">gifts</span>
 <span title="The last time that player has gifted you${unknown}${dateInfo}">lastgift</span>
 <span title="The player's level">level</span>
 <span title="The last time that player has leveled up${unknown}${dateInfo}">levelup</span>
-<span title="Player is in your custom list\n0=NO\n1=YES">list</span>
 <span title="The time that neighbor has been first registered${dateInfo}">recorded</span>
 <span title="The player's region\n${Html(Array.from(Array(gui.getMaxRegion())).map((_, n) => `${n + 1}=${gui.getObjectName('region', n + 1)}`).join('\n'))}">region</span>
 <span title="The total gift value${unknown}">value</span>
-<span title="The last time you visited that player's camp${unknown}${dateInfo}">visit</span>
 </td></tr>
 <tr><th colspan="3">${gui.getMessage('calc_examples')}</th></tr>
-<tr><th>${gui.getMessage('neighbors_inlist')}</th><td colspan="2">list = 1</td></tr>
-<tr><th>${gui.getMessage('neighbors_notinlist')}</th><td colspan="2">list = 0</td></tr>
-<tr><th>${gui.getMessage('neighbors_withblocks')}</th><td colspan="2">blocks &gt; 0</td></tr>
-<tr><th>${gui.getMessage('neighbors_unknownblocks')}</th><td colspan="2">isnan(blocks)</td></tr>
-<tr><th>${gui.getMessage('neighbors_nogift', 'X')}</th><td colspan="2">lastgift &lt; (now - giftdays * day)</td></tr>
-<tr><td colspan="3">level &gt; 100 and level &lt; 150<br>list = 0 and (region &lt;= 2 or level &lt; 300)</td></tr>
+<tr><td colspan="3">level &gt; 100 and level &lt; 150</td></tr>
 </table>`;
 	htm += Html.br`</td></tr></table>`;
 	gui.dialog.show({
@@ -373,34 +368,37 @@ function onClick(e) {
 	Html.set(giftContainer, htm);
 }
 
-function updateTeamMembers() {
+function unmarkPals(list) {
 	// Mark "to be refreshed" all previous rows
-	if (teamMembers) {
-		for (const id of Object.keys(teamMembers)) {
-			const row = palRows[id];
-			if (row) row.setAttribute('data-lazy', '');
-		}
-	}
+	Object.keys(list || {}).forEach(id => {
+		const row = palRows[id];
+		if (row) row.setAttribute('data-lazy', '');
+	});
+}
+function markPal(pal) {
+	let row = palRows[pal.id];
+	if (!row) row = palRows[pal.id] = Html.get(Html`<tr data-pal-id="${pal.id}" height="57" data-lazy></tr>`)[0];
+	row.setAttribute('data-lazy', '');
+}
+
+function updateTeamMembers() {
+	unmarkPals(teamMembers);
 	teamMembers = {};
 	const generator = bgp.Data.generator;
 	const team = bgp.Data.team;
-	if (team && team.members) {
-		for (const m of team.members) {
-			const pal = {
-				id: m.player_id, level: +m.level || 1, name: m.name || '', extra: {},
-				country: m.country, logo_id: m.logo_id, score: +m.score, badge: m.badge
-			};
-			if (pal.id == generator.player_id) {
-				pal.region = +generator.region;
-				pal.extra.timeCreated = +generator.registered_on;
-				palDays[pal.id] = Locale.getNumDays(pal.extra.timeCreated);
-			}
-			teamMembers[pal.id] = pal;
-			let row = palRows[pal.id];
-			if (!row) row = palRows[pal.id] = Html.get(Html`<tr data-pal-id="${pal.id}" height="57" data-lazy></tr>`)[0];
-			row.setAttribute('data-lazy', '');
+	forceArray(team?.members).forEach(m => {
+		const pal = {
+			id: m.player_id, level: +m.level || 1, name: m.name || '', extra: {},
+			country: m.country, logo_id: m.logo_id, score: +m.score, badge: m.badge
+		};
+		if (pal.id == generator.player_id) {
+			pal.region = +generator.region;
+			pal.extra.timeCreated = +generator.registered_on;
+			palDays[pal.id] = Locale.getNumDays(pal.extra.timeCreated);
 		}
-	}
+		teamMembers[pal.id] = pal;
+		markPal(pal);
+	});
 	inputs.show.querySelector('option[value=team]').disabled = Object.keys(teamMembers).length == 0;
 
 	let htm = '';
@@ -415,6 +413,22 @@ function updateTeamMembers() {
 		htm += Html.br`</table></div>`;
 	}
 	Html.set(container.querySelector('.team-stats'), htm);
+}
+
+function updateFriends() {
+	unmarkPals(friends);
+	friends = {};
+	const generator = bgp.Data.generator;
+	forceArray(generator.friendlist?.friendships).forEach(m => {
+		const pal = {
+			id: m.other_player_id, level: +m.player_level || 1, name: m.name || '', extra: {},
+			logo_id: m.avatar_definition_id, frame_id: m.avatar_frame_definition_id,
+			active: (new Date(m.last_active_at)).getTime() / 1000
+		};
+		friends[pal.id] = pal;
+		markPal(pal);
+	});
+	inputs.show.querySelector('option[value=friends]').disabled = Object.keys(friends).length == 0;
 }
 
 function update() {
@@ -464,13 +478,16 @@ function update() {
 	setState(state);
 
 	updateTeamMembers();
+	updateFriends();
 
 	refresh();
 }
 
 function updateRow(row) {
 	const id = row.getAttribute('data-pal-id');
-	const teamMember = teamMembers[id];
+	const show = inputs.show.value;
+	const teamMember = show == 'team' ? teamMembers[id] : (show == 'friends' ? friends[id] : null);
+	const teamAvatarFile = show == 'team' ? 'team_member_avatars' : 'player_profile_avatars';
 	const pal = bgp.Data.getNeighbour(id) || teamMember;
 	if (!pal) return;
 	const isOnlyTeamMember = pal === teamMember;
@@ -478,16 +495,25 @@ function updateRow(row) {
 	const anchor = friend ? gui.getFriendAnchor(friend) : Html.raw('<a class="no-link">');
 	let htm = '';
 	htm += Html.br`<td>`;
-	if (teamMember) htm += Html.br`<img class="avatar tooltip-event team-img ${isOnlyTeamMember ? 'team-no-pal' : ''}" src="${gui.getObjectImage('g_team', teamMember.logo_id)}"/>`;
+	if (teamMember) {
+		const url = gui.getObjectImage(teamAvatarFile, teamMember.logo_id);
+		const cls = `tooltip-event team-img ${isOnlyTeamMember ? 'team-no-pal ' : ''}`;
+		if (teamMember.frame_id && teamMember.frame_id != 1) {
+			htm += Html.br`<div class="avatar-frame ${cls}"><img class="avatar" src="${url}"/><img class="frame" src="${gui.getObjectImage('player_profile_frames', teamMember.frame_id)}"/></div>`;
+		} else {
+			htm += Html.br`<img class="avatar ${cls}" src="${url}"/>`;
+		}
+	}
 	if (!isOnlyTeamMember) htm += Html.br`${anchor}<img class="avatar tooltip-event" src="${gui.getNeighborAvatarUrl(pal)}"/></a>`;
 	htm += Html.br`</td>`;
 	const fullName = gui.getPlayerNameFull(pal);
 	htm += Html.br`<td>`;
-	htm += Html.br`<div class="extra">`;
-	if (teamMember) htm += Html.br`<span class="team-name">${teamMember.name}</span>`;
-	if (teamMember && teamMember.badge == 'leader') htm += Html.br`<span class="team-badge">${gui.getString('GUI3254')}</span>`;
-	htm += Html.br`<span class="id">#${pal.id}</span>`;
-	htm += Html.br`</div>`;
+	htm += Html.br`<div class="id"><span>#${pal.id}</span></div>`;
+	if (teamMember) {
+		htm += Html.br`<div class="team-name">${teamMember.name}`;
+		if (teamMember.badge == 'leader') htm += Html.br`<span class="team-badge">${gui.getString('GUI3254')}</span>`;
+		htm += Html.br`</div>`;
+	}
 	let addBr = false;
 	if (friend && friend.name == fullName) {
 		htm += Html.br`${anchor}${fullName}</a>`;
@@ -526,23 +552,10 @@ function updateRow(row) {
 	} else {
 		htm += Html.br`<td></td>`;
 	}
-	if (pal.c_list > 0) {
-		htm += Html.br`<td><img src="/img/gui/clist.png"></td>`;
+	if (teamMember?.active) {
+		htm += Html.br`<td class="team-active">${Locale.formatDate(teamMember.active)}<br>${Locale.formatDays(teamMember.active)}</td>`;
 	} else {
-		htm += Html.br`<td></td>`;
-	}
-	const blocks = pal.extra.blocks;
-	if (isOnlyTeamMember) {
-		htm += Html.br`<td></td>`;
-	} else if (blocks === undefined) {
-		htm += Html.br`<td><img src="/img/gui/check_na.png"></td>`;
-	} else {
-		htm += blocks === 0 ? Html.br`<td><img src="/img/gui/check_yes.png"></td>` : Html.br`<td><span class="camp_blocks">${blocks}</span></td>`;
-	}
-	if (pal.extra.lastVisit) {
-		htm += Html.br`<td>${Locale.formatDate(pal.extra.lastVisit)}<br>${Locale.formatDays(pal.extra.lastVisit)}</td>`;
-	} else {
-		htm += Html.br`<td></td>`;
+		htm += Html.br`<td class="team-active"></td>`;
 	}
 	if (pal.extra.lastGift) {
 		htm += Html.br`<td>${Locale.formatDate(pal.extra.lastGift)}<br>${Locale.formatDays(pal.extra.lastGift)}</td>`;
@@ -630,11 +643,9 @@ function refreshDelayed() {
 		region: pal => +pal.region,
 		level: pal => +pal.level,
 		score: pal => teamMembers[pal.id] ? teamMembers[pal.id].score : +pal.level,
+		active: pal => friends[pal.id]?.active || 0,
 		levelup: pal => (pal.extra.lastLevel && pal.extra.lastLevel != pal.level) ? -pal.extra.timeLevel : 0,
 		lastgift: pal => pal.extra.lastGift || 0,
-		list: pal => +pal.c_list ? 0 : 1,
-		blocks: pal => pal.extra.blocks === undefined ? NaN : +pal.extra.blocks,
-		visit: pal => pal.extra.lastVisit === undefined ? NaN : +pal.extra.lastVisit,
 		recorded: pal => +pal.extra.timeCreated || 0,
 		gifts: pal => palGifts[pal.id].length,
 		efficiency: pal => palEfficiency[pal.id],
@@ -643,16 +654,13 @@ function refreshDelayed() {
 	const getCalculatorValueFunctions = Object.assign({}, getSortValueFunctions, {
 		lastgift: pal => pal.extra.lastGift || NaN,
 		levelup: pal => (pal.extra.lastLevel && pal.extra.lastLevel != pal.level) ? pal.extra.timeLevel : NaN,
-		list: pal => +pal.c_list ? 1 : 0,
+		list: pal => +pal.listst ? 1 : 0,
 	});
 
 	const fnSearch = gui.getSearchFilter(state.search);
 	let show = state.show;
-	let list, days;
-	if (show == 'inlist' || show == 'notinlist') {
-		list = show == 'inlist' ? 0 : 1;
-		show = 'list';
-	} else if (show == 'nogift') {
+	let days;
+	if (show == 'nogift') {
 		days = +state.days || 0;
 		if (days) days = getDateAgo(days); else show = '';
 	}
@@ -672,7 +680,7 @@ function refreshDelayed() {
 		palGifts = {};
 		uniqueGifts = {};
 		for (const pal of neighbors) {
-			let gifts = Array.isArray(pal.extra.g) ? pal.extra.g : [];
+			let gifts = forceArray(pal.extra.g);
 			let value = 0;
 			gifts = gifts.filter(gift => {
 				const dt = gift[2];
@@ -719,24 +727,16 @@ function refreshDelayed() {
 	for (const friend of Object.values(bgp.Data.getFriends())) friendNames[friend.uid] = '\t' + friend.name.toUpperCase();
 	const rid = +inputs.region.value;
 	if (show == 'team') {
-		const team = bgp.Data.team;
-		if (team && team.members) {
-			neighbors = [];
-			for (const m of team.members) {
-				const pal = allNeighbors[m.player_id] || teamMembers[m.player_id];
-				neighbors.push(pal);
-			}
-		}
+		neighbors = Object.values(teamMembers).map(pal => allNeighbors[pal.id] || pal);
+	} else if (show == 'friends') {
+		neighbors = Object.values(friends).map(pal => allNeighbors[pal.id] || pal);
 	}
 	for (const pal of neighbors) {
 		if (rid != 0 && pal.region != rid) continue;
-		if (show == 'list' && list != (+pal.c_list ? 0 : 1)) continue;
-		if (show == 'withblocks' && !(pal.extra.blocks > 0)) continue;
-		if (show == 'unknownblocks' && pal.extra.blocks !== undefined) continue;
 		if (show == 'nogift' && (pal.extra.lastGift || pal.extra.timeCreated) >= days) continue;
 		const fullname = gui.getPlayerNameFull(pal).toUpperCase();
-		const teamMember = show == 'team' ? teamMembers[pal.id] : null;
-		if (fnSearch && !fnSearch(`${fullname}\t\n${pal.extra.note || ''}\t${teamMember ? teamMember.name : ''}\t${friendNames[pal.id] || ''}\t${pal.extra.fn || ''}\t${pal.id}`)) continue;
+		const teamMember = show == 'team' ? teamMembers[pal.id] : (show == 'friends' ? friends[pal.id] : null);
+		if (fnSearch && !fnSearch(`${fullname}\t\n${pal.extra.note || ''}\t${teamMember ? teamMember.name : ''}\t${friendNames[pal.id] || ''}\t${pal.extra.fn || ''}\t#${pal.id}`)) continue;
 		if (applyGiftFilter) {
 			let flag = false;
 			for (const palGift of (palGifts[pal.id] || [])) {
@@ -759,6 +759,8 @@ function refreshDelayed() {
 
 	container.classList.toggle('show-id', !!state.id);
 	container.classList.toggle('show-team', state.show == 'team');
+	container.classList.toggle('show-friends', state.show == 'friends');
+	container.classList.toggle('show-team-friends', state.show == 'team' || state.show == 'friends');
 
 	scheduledRefresh = setTimeout(function () {
 		items = sort(items);
@@ -774,6 +776,12 @@ function refreshDelayed() {
 
 function onTooltip(event) {
 	const element = event.target;
-	const htm = Html.br`<div class="neighbors-tooltip"><img width="108" height="108" src="${element.src}"/></div>`;
+	const size = event.target.classList.contains('team-img') ? 200 : 108;
+	let htm;
+	if (event.target.classList.contains('avatar-frame')) {
+		htm = Html.br`<div class="pal-tooltip" style="--size:${size}"><div>${Html.raw(element.innerHTML)}</div></div>`;
+	} else {
+		htm = Html.br`<div><img width="${size}" height="${size}" src="${element.src}"/></div>`;
+	}
 	Tooltip.show(element, htm);
 }
