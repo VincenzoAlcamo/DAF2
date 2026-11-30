@@ -557,21 +557,23 @@ function updateRow(row) {
 	} else {
 		htm += Html.br`<td class="team-active"></td>`;
 	}
-	if (pal.extra.lastGift) {
-		htm += Html.br`<td>${Locale.formatDate(pal.extra.lastGift)}<br>${Locale.formatDays(pal.extra.lastGift)}</td>`;
-	} else {
-		htm += Html.br`<td></td>`;
-	}
-	const gifts = palGifts[pal.id];
-	if (gifts) {
-		const count = gifts.length;
-		const className = count > 0 ? 'has-gifts' : '';
-		const efficiency = palEfficiency[id];
-		htm += Html.br`<td class="${className}">${Locale.formatNumber(count)}</td>`;
-		htm += Html.br`<td class="${className}">${Locale.formatNumber(gifts._value)}</td>`;
-		htm += Html.br`<td class="${className}">${isNaN(efficiency) ? '' : Locale.formatNumber(efficiency) + ' %'}</td>`;
-	} else {
-		htm += Html.br`<td></td><td></td><td></td>`;
+	if (!teamMember) {
+		if (pal.extra.lastGift) {
+			htm += Html.br`<td>${Locale.formatDate(pal.extra.lastGift)}<br>${Locale.formatDays(pal.extra.lastGift)}</td>`;
+		} else {
+			htm += Html.br`<td></td>`;
+		}
+		const gifts = palGifts[pal.id];
+		if (gifts) {
+			const count = gifts.length;
+			const className = count > 0 ? 'has-gifts' : '';
+			const efficiency = palEfficiency[id];
+			htm += Html.br`<td class="${className}">${Locale.formatNumber(count)}</td>`;
+			htm += Html.br`<td class="${className}">${Locale.formatNumber(gifts._value)}</td>`;
+			htm += Html.br`<td class="${className}">${isNaN(efficiency) ? '' : Locale.formatNumber(efficiency) + ' %'}</td>`;
+		} else {
+			htm += Html.br`<td></td><td></td><td></td>`;
+		}
 	}
 	const row2 = palRows[id] = Html.get('<tr>' + htm + '</tr>')[0];
 	row2.setAttribute('data-pal-id', id);

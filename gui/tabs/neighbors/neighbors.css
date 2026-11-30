@@ -273,6 +273,7 @@
 	transform: translateY(-50%);
 }
 
+.tab_neighbors.show-team-friends .neighbors .pal-gift,
 .tab_neighbors.show-team .toolbar .gift-stats,
 .tab_neighbors:not(.show-team) .toolbar .team-stats,
 .tab_neighbors:not(.show-team-friends) .neighbors .team-img,
