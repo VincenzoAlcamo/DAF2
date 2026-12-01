@@ -39,6 +39,19 @@
 	margin-top: 10px;
 }
 
+.about_spikey {
+    font-size: 13pt;
+    color: #dff !important;
+    padding: 8px 20px 8px 80px !important;
+    position: relative;
+}
+.about_spikey.box:before {
+    content: "🕊️";
+    font-size: 40px;
+    position: absolute;
+    left: 10px;
+}
+
 .about_visit {
 	font-size: 16pt;
 	margin-top: 32px;
