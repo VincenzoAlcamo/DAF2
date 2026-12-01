@@ -4,6 +4,7 @@ html.DAF-fullwindow body {
 	height: 100%;
 }
 
+html[daf-pagetype="portal"].DAF-fullwindow .pf-nav,
 html[daf-pagetype="portal"].DAF-fullwindow header,
 html[daf-pagetype="portal"].DAF-fullwindow footer {
     display: none !important;
