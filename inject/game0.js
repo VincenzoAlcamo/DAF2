@@ -440,16 +440,18 @@
 			Msg.handlers['clearMineHistory'] = () => mineHistory.value = [];
 		}
 
-		const mineInfo = { mineId: 0, isRepeat: false, isTower: false, isRepeatOrTower: false, forcePetHideDiggy: false };
+		let mineInfo = { mineId: 0, floorId: 0, isRepeat: false, isTower: false, isRepeatOrTower: false, forcePetHideDiggy: false };
 		function getMineInfo() {
 			const screen = core.instance._screenManager?._activeScreen?._screen;
-			const mineId = (screen?.screenId === 'mineScreen' && screen._locationData?.getMineId()) || 0;
-			if (mineId !== mineInfo.mineId) {
-				mineInfo.mineId = mineId;
-				mineInfo.isRepeat = !!(mineId && core.instance.getMapManager()?.getLocation(mineId)?.isRefreshable());
-				mineInfo.isTower = !!(mineId && screen._locationData?.isTowerFloor());
-				mineInfo.isRepeatOrTower = mineInfo.isRepeat || mineInfo.isTower;
-				mineInfo.forcePetHideDiggy = !!(mineId && screen._locationData?.forcePetHideDiggy);
+			const locationData = screen?.screenId === 'mineScreen' && screen._locationData;
+			const mineId = locationData?.getMineId() || 0;
+			const floorId = locationData?.getFloorId() || 0;
+			if (mineId !== mineInfo.mineId || floorId !== mineInfo.floorId) {
+				const isRepeat = !!(mineId && core.instance.getMapManager()?.getLocation(mineId)?.isRefreshable());
+				const isTower = !!(mineId && locationData?.isTowerFloor());
+				const isRepeatOrTower = isRepeat || isTower;
+				const forcePetHideDiggy = !!(mineId && locationData?.forcePetHideDiggy);
+				mineInfo = { mineId, floorId, isRepeat, isTower, isRepeatOrTower, forcePetHideDiggy };
 			}
 			return mineInfo;
 		}
