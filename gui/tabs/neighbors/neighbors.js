@@ -20,12 +20,13 @@ export default {
 	}
 };
 
-let tab, container, inputs, smartTable, palRows, palGifts;
+let tab, container, inputs, smartTable, palRows;
 let trGifts, giftValues, lastGiftDays, giftCache, weekdayNames, uniqueGifts, palDays, palEfficiency;
 let filterGifts = '', filterExp = 0;
 const filterExpressions = ','.repeat(4).split(',');
 let teamMembers = {};
 let friends = {};
+let palGifts = {};
 
 const forceArray = (value) => Array.isArray(value) ? value : [];
 
@@ -649,9 +650,9 @@ function refreshDelayed() {
 		levelup: pal => (pal.extra.lastLevel && pal.extra.lastLevel != pal.level) ? -pal.extra.timeLevel : 0,
 		lastgift: pal => pal.extra.lastGift || 0,
 		recorded: pal => +pal.extra.timeCreated || 0,
-		gifts: pal => palGifts[pal.id].length,
+		gifts: pal => palGifts[pal.id]?.length || 0,
 		efficiency: pal => palEfficiency[pal.id],
-		value: pal => palGifts[pal.id]._value
+		value: pal => palGifts[pal.id]?._value || 0
 	};
 	const getCalculatorValueFunctions = Object.assign({}, getSortValueFunctions, {
 		lastgift: pal => pal.extra.lastGift || NaN,
