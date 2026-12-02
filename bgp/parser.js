@@ -94,11 +94,11 @@ var Parser = {
 			pal.name = String(o.name);
 			pal.surname = String(o.surname || '').trim();
 			pal.c_list = +o.c_list || 0;
-			const match = o.pic_square.match(reFBId);
+			pal.pic_square = o.pic_square || '';
+			const match = pal.pic_square.match(reFBId);
 			pal.fb_id = (match && match[1]) || '';
 			add(pal, o.escaped_fb_id);
 			add(pal, o.escaped_portal_fb_id);
-			pal.pic_square = o.pic_square;
 			// Retrieve extra info for neighbor
 			const old = oldNeighbours[id];
 			pal.extra = old?.extra || {};
