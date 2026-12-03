@@ -135,14 +135,15 @@
 		tasks = tasks ? (Array.isArray(tasks) ? tasks : [tasks]) : [];
 		if (tasks.find(task => MINE_ACTIONS.includes(task.action))) prodCounters.value = Array(18).fill(4);
 	}
-	function prodCanRestart(index) {
+	function prodCanRestart(index, flagDecrement) {
 		const pc = prodCounters.value;
 		if (!Array.isArray(pc) || pc.length != 18) pc = Array(18).fill(0);
 		const value = +pc[index] || 0;
-		pc[index] = Math.min(4, Math.max(0, value - 1));
+		pc[index] = Math.min(4, Math.max(0, value - (flagDecrement ? 1 : 0)));
 		prodCounters.value = pc;
 		return value > 0 || Prefs.isSuper;
 	}
+	function prodRestart(index) { return prodCanRestart(index, true); }
 
 	let myGetSpeed = undefined;
 	const wasSpeedIntercepted = Math.random() < 1 ? false : interceptSet('getActualSpeed', function(_getActualSpeed) {
@@ -377,18 +378,27 @@
 			};
 
 			extras.push('hAutoProduce', 'hAutoProduceCaravan', 'hAutoProduceKitchen', 'hAutoProduceFoundry');
+			const prodTime = [];
 			const restartProductions = () => {
 				const pm = core.instance?._productionManager;
 				if (!pm) return;
+				const now = Date.now();
 				const prodTypes = [Prefs.hAutoProduceCaravan && 'caravan', Prefs.hAutoProduceKitchen && 'cooking', Prefs.hAutoProduceFoundry && 'metalurg'];
 				prodTypes.forEach((prodType, prodTypeIndex) => {
 					const slots = (prodType && pm.getSlots(prodType)) || [];
 					slots.forEach((slot, index) => {
-						if (slot.getState() != 'delivered') return;
+						const prodIndex = prodTypeIndex * 6 + index;
+						if (slot.getState() != 'delivered') {
+							prodTime[prodIndex] = 0;
+							return;
+						}
+						prodTime[prodIndex] = prodTime[prodIndex] || (now + 5000);
+						if (prodTime[prodIndex] > now) return;
 						// Caravan with ticket
 						if (slot._producedItem?._requirements?.find((req) => req.object_id == 347 && req.type == 'material')) return;
-						if (!prodCanRestart(prodTypeIndex * 6 + index)) return;
+						if (!prodCanRestart(prodIndex)) return;
 						// log('restarting %s %d', prodType, index);
+						prodRestart(prodIndex);
 						pm.unloadSlot(prodType, index);
 						slot.initProduction() && pm.sendSlot(prodType, index, slot.getObjectId(), slot.getItemId());
 					});
@@ -944,7 +954,7 @@
 			extras.push('hNoMails');
 			return function () {
 				if (Prefs.hNoMails) {
-					log('Skipped interstitials: disable "Initial popups: Skip" to show them');
+					// log('Skipped interstitials: disable "Initial popups: Skip" to show them');
 					return;
 				}
 				return _filterInterstices.apply(this, arguments);
@@ -1047,7 +1057,6 @@
 		intercept('com.pixelfederation.diggy.backend.DataManager', 'enterMine', function(_em) {
 			extras.push('hMineHistory', 'hMineHistoryCount');
 			return function(lid) {
-				log('entered mine', lid);
 				try {
 					const ll = core.instance.getLoadersManager()._locationsLoader;
 					if (ll.getResetCd(lid) == 0 && ll.getTowerId(lid) == 0) {
