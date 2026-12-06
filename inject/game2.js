@@ -291,10 +291,12 @@ function createMenu() {
 		<i data-pref="badgeLuckyCards"></i>
 		<i data-pref="badgeLuckyCardsSound" class="hue" data-title="options_badgesound:1" data-text="options_badgesound:0"></i>
 		</u>
+		<!--
 		<u class="squared">
 		<i data-pref="badgePetShop"></i>
 		<i data-pref="badgePetShopSound" class="hue" data-title="options_badgesound:1" data-text="options_badgesound:0"></i>
 		</u>
+		-->
 	</div>
 </li>
 <li data-action="ads" style="display:none"><b>&nbsp;</b>

@@ -738,7 +738,7 @@ var Data = {
 					Data.checkRepeatablesStatus();
 					Data.checkLuckyCards();
 					Data.checkProductions();
-					Data.checkPetShop();
+					// Data.checkPetShop();
 				});
 			});
 			// Reset some values and pre-load childs
@@ -1669,7 +1669,7 @@ var Synchronize = {
 			const marketId = task.DefId;
 			const market = asArray(Data.generator.market).find(market => market.market_id == marketId);
 			if (market) market.last_refreshed_at = Synchronize.time;
-			Data.checkPetShop();
+			// Data.checkPetShop();
 		},
 		enter_mine(action, task, taskResponse, _response) {
 			Synchronize.signalEnergy(0);

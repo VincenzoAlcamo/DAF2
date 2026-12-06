@@ -433,8 +433,8 @@ UI_claim_coin_single_slow_02
 	optionEffect('badgeRepeatables', true);
 	option('badgeLuckyCards', WITHSUBOPTIONS + ENABLE);
 	optionEffect('badgeLuckyCards', true);
-	option('badgePetShop', WITHSUBOPTIONS + ENABLE);
-	optionEffect('badgePetShop');
+	// option('badgePetShop', WITHSUBOPTIONS + ENABLE);
+	// optionEffect('badgePetShop');
 	endSection();
 	beginSection('hMain');
 	option('hMain', WITHSUBOPTIONS + CRITICAL + ENABLE);
