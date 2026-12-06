@@ -454,8 +454,8 @@
 		function getMineInfo() {
 			const screen = core.instance._screenManager?._activeScreen?._screen;
 			const locationData = screen?.screenId === 'mineScreen' && screen._locationData;
-			const mineId = locationData?.getMineId() || 0;
-			const floorId = locationData?.getFloorId() || 0;
+			const mineId = locationData?.getMineId?.() || 0;
+			const floorId = locationData?.getFloorId?.() || 0;
 			if (mineId !== mineInfo.mineId || floorId !== mineInfo.floorId) {
 				const isRepeat = !!(mineId && core.instance.getMapManager()?.getLocation(mineId)?.isRefreshable());
 				const isTower = !!(mineId && locationData?.isTowerFloor());
