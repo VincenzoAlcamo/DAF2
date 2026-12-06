@@ -392,7 +392,7 @@
 							prodTime[prodIndex] = 0;
 							return;
 						}
-						prodTime[prodIndex] = prodTime[prodIndex] || (now + 5000);
+						prodTime[prodIndex] = prodTime[prodIndex] || (now + 3000);
 						if (prodTime[prodIndex] > now) return;
 						// Caravan with ticket
 						if (slot._producedItem?._requirements?.find((req) => req.object_id == 347 && req.type == 'material')) return;
