@@ -5,6 +5,7 @@ html.DAF-fullwindow body {
 }
 
 html[daf-pagetype="portal"].DAF-fullwindow .pf-nav,
+html[daf-pagetype="portal"].DAF-fullwindow #pwaInstallBanner,
 html[daf-pagetype="portal"].DAF-fullwindow header,
 html[daf-pagetype="portal"].DAF-fullwindow footer {
     display: none !important;
