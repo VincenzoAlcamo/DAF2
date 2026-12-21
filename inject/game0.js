@@ -347,7 +347,7 @@
 				}
 				const energy = energyManager.getCurrentEnergy(0);
 				if (energy < campState.day.capacity || energy < campState.night.capacity) $core.getTopMenu().onCampSwitchClicked_handler();
-			}, 5 * 60 * 1000);
+			}, 2 * 60 * 1000);
 		}
 		Msg.handlers['pref:hAutoSwitch'] = () => campStateScheduleCheck(Prefs.hAutoSwitch);
 		campStateScheduleCheck(Prefs.hAutoSwitch);
