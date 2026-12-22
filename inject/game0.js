@@ -516,10 +516,18 @@
 			return false;
 		}
 		function isTileDiggable(tile, p_core) {
+			return isTileDiggableForDiggy(tile, p_core) || isTileDiggableForPet(tile, p_core);
+		}
+		function isTileDiggableForDiggy(tile, p_core) {
 			if (tile.isBreakable()) return true;
-			if (tile.beaconType == 'one-way' && (tile.isUsable() || tile.isPetUsable()) && (tile.beaconReqMat == 0 || p_core.getInventoryManager().hasItem("token", tile.beaconReqMat, tile.beaconReqAmount))) return true;
+			if (tile.beaconType == 'one-way' && tile.isUsable() && (tile.beaconReqMat == 0 || p_core.getInventoryManager().hasItem("token", tile.beaconReqMat, tile.beaconReqAmount))) return true;
 			const npc = tile.isNpc() ? tile.get_npc() : null;
 			if (npc && (isListOfNonZero(npc._pickChild) || isListOfNonZero(npc._pickToken))) return true;
+			return false;
+		}
+		function isTileDiggableForPet(tile, p_core) {
+			if (tile.isPetBreakable()) return true;
+			if (tile.beaconType == 'one-way' && tile.isPetUsable() && (tile.beaconReqMat == 0 || p_core.getInventoryManager().hasItem("token", tile.beaconReqMat, tile.beaconReqAmount))) return true;
 			return false;
 		}
 
@@ -527,25 +535,30 @@
 		const canGo = (r) => !r._interactivityDisabled && !r._isFocus;
 		function findNextTile(r) {
 			if (!canGo(r)) return null;
-			var c = r._character;
-			var x = +c.mineX, y = +c.mineY;
-			var stack = [{ x, y, l: 0 }];
-			var examined = { [`${x}_${y}`]: 0 };
+			var stack = [];
+			var examined = {};
+			function addStart(c, pet) {
+				var x = +c.mineX, y = +c.mineY;
+				stack.push({ x, y, l: 0, pet });
+				examined[`${x}_${y}_${pet}`] = 0;
+			}
+			addStart(r._character, 0);
+			addStart(r._petInMineManager._pet, 1);
 			var best = null, length = 0;
-			function examine(x, y, l) {
+			function examine(x, y, l, pet) {
 				if (best && length <= l) return true;
-				var key = `${x}_${y}`;
+				var key = `${x}_${y}_${pet}`;
 				if (key in examined && examined[key] <= l) return;
 				examined[key] = l;
 				var tile = r.locationData.getTileAt(x, y);
 				if (!tile) return;
-				if (isTileDiggable(tile, r._core)) return [best, length] = [tile, l];
-				if (tile.isWalkable()) stack.push({ x, y, l });
+				if (pet ? isTileDiggableForPet(tile, r._core) : isTileDiggableForDiggy(tile, r._core)) return [best, length] = [tile, l];
+				if (pet ? tile.isWalkableForPet() : tile.isWalkable()) stack.push({ x, y, l, pet });
 			}
 			while ((p = stack.shift())) {
-				var { x, y, l } = p;
+				var { x, y, l, pet } = p;
 				l++;
-				examine(x - 1, y, l) || examine(x + 1, y, l) || examine(x, y - 1, l) || examine(x, y + 1, l);
+				examine(x - 1, y, l, pet) || examine(x + 1, y, l, pet) || examine(x, y - 1, l, pet) || examine(x, y + 1, l, pet);
 			}
 			return best;
 		}
