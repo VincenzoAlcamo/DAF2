@@ -3,7 +3,7 @@ export default {
 	init, update, getState, setState, visibilityChange, onPrefChange,
 	requires: (function () {
 		const requires = ['materials', 'map_filters', 'events', 'special_weeks'];
-		for (let rid = gui.getMaxRegion(); rid >= 0; rid--) requires.push('locations_' + rid);
+		for (let rid of [0, ...gui.getRegionsArray(), 99]) requires.push('locations_' + rid);
 		return requires;
 	})(),
 	events: {
@@ -131,8 +131,8 @@ function update() {
 	// This will refresh the background page Repeatables
 	const allRepeatables = gui.getRepeatables();
 
-	const filters = Object.values(gui.getFile('map_filters')).filter(f => f.mobile_asset == 'materials').map(o => o.filter);
-	for (let rid = region; rid >= 0; rid--) {
+	const filters = Object.values(gui.getFile('map_filters')).filter(f => f.type == 'refresh').map(o => o.filter);
+	for(let rid of [0, ...Array.from({length: region}, (_, i) => i + 1), 99]) {
 		const locations = Object.values(gui.getFile('locations_' + rid));
 		for (const loc of locations) {
 			const lid = +loc.def_id;
@@ -159,7 +159,7 @@ function update() {
 			if (Array.isArray(loc.overrides)) {
 				let rid = region;
 				if (eid in eventsRegion) rid = +eventsRegion[eid];
-				if (rid > region) rid = region;
+				if (rid > region && rid !== 99) rid = region;
 				for (const ovr of loc.overrides) {
 					if (+ovr.region_id == rid) item.xp = +ovr.override_reward_exp;
 				}

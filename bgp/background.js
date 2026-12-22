@@ -828,7 +828,7 @@ var Data = {
 		// Make sure that all files are loaded, before calling this method
 		const events = Data.files.events;
 		const repeatables = {};
-		for (let rid = Data.getMaxRegion(); rid >= 0; rid--) {
+		for (let rid of [0, ...Data.getRegionsArray(), 99]) {
 			const locations = Data.files['locations_' + rid];
 			if (!locations) return {};
 			for (const loc of Object.values(locations)) {
@@ -1252,6 +1252,9 @@ var Data = {
 	},
 	getMaxRegion() {
 		return this.region2Skin.length || 9;
+	},
+	getRegionsArray() {
+		return Array.from({length: Data.getMaxRegion()}, (_, i) => i + 1);
 	},
 	getSound(name) {
 		const cdn_root = Data.generator?.cdn_root;
