@@ -259,7 +259,7 @@ function getWrappedText(text, max = 60) {
 }
 
 function createMenu() {
-	const getRepSet = (id) => `<i data-pref="badgeRepeatablesSet" data-pref-value="${id}" data-text="@${id}"></i>`;
+	const getRepSet = (id) => `<i class="hue2" data-pref="badgeRepeatablesSet" data-pref-value="${id}" data-text="@${id}"></i>`;
 	let html = `
 <ul class="DAF-menu">
 <li data-action="about"><b>&nbsp;</b>
@@ -471,7 +471,8 @@ function updateMenu(prefName) {
 			return;
 		}
 		const prefValue = el.getAttribute('data-pref-value');
-		const isOn = prefValue ? prefValue == Prefs[prefName] : !!Prefs[prefName];
+		let isOn = prefValue ? prefValue == Prefs[prefName] : !!Prefs[prefName];
+		if (prefName == 'badgeRepeatablesSet') isOn = (Prefs[prefName] || '').split(',').includes(prefValue);
 		el.classList.toggle('DAF-on', isOn);
 	});
 	const divBadges = menu.querySelector('.DAF-badges');
@@ -507,7 +508,10 @@ function onMenuClick(e) {
 			} else if (name) {
 				let value;
 				if (target.tagName === 'SELECT') value = target.value;
-				else {
+				else if (name == 'badgeRepeatablesSet') {
+					target.classList.toggle('DAF-on');
+					value = Array.from(target.parentElement.querySelectorAll(`[data-pref="${name}"].DAF-on`)).map(o => o.getAttribute('data-pref-value')).join(',');
+				} else {
 					const s = target.getAttribute('data-pref-value');
 					value = s === null ? !Prefs[name] : isFinite(+s) ? +s : s;
 				}

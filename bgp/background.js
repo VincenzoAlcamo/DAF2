@@ -870,9 +870,10 @@ var Data = {
 	checkRepeatablesStatus() {
 		const now = getUnixTime() + Synchronize.offset;
 		const generator = Data.generator;
-		let setId = Preferences.getValue('badgeRepeatablesSet');
-		if (setId < 'A' || setId > 'E') setId = 'A';
-		const bit = 1 << (setId.charCodeAt(0) - 65);
+		let bit = 0;
+		(Preferences.getValue('badgeRepeatablesSet') || '').split(',').forEach(setId => {
+			if (setId >= 'A' && setId <= 'E') bit |= 1 << (setId.charCodeAt(0) - 65);
+		});
 		const offset = parseInt(Preferences.getValue('badgeRepeatablesOffset'), 10) || 0;
 		let time = +Infinity;
 		const prefix = `${generator.cdn_root}mobile/graphics/map/`;

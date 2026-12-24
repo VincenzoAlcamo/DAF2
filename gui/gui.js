@@ -1099,6 +1099,21 @@ async function loadTab(tab) {
 						}
 					};
 					tab.inputs[name].inputs.push(input);
+				} else if (input.type == 'checkbox' && tab.inputs[name]) {
+					const old = tab.inputs[name];
+					if (!old || old.type == 'checkbox') {
+						tab.inputs[name] = {
+							inputs: old ? [old] : [],
+							get value() {
+								return this.inputs.filter(o => o.checked).map((o) => o.value).join(',');
+							},
+							set value(t) {
+								var values = (t ?? '').split(',');
+								this.inputs.forEach((o) => (o.checked = values.includes(o.value)));
+							}
+						};
+					}
+					tab.inputs[name].inputs.push(input);
 				} else tab.inputs[name] = input;
 			}
 			const eventName = getEventName(input);
